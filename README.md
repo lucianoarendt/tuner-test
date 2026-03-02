@@ -1,73 +1,145 @@
-# React + TypeScript + Vite
+# 🎸 tuner-test
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Um MVP simples de **afinador de instrumentos em navegador**, feito com React + Vite + TypeScript, utilizando a **Web Audio API** para capturar áudio do microfone e detectar a frequência fundamental em tempo real.
 
-Currently, two official plugins are available:
+> Projeto experimental para validar detecção de pitch antes de evoluir para uma versão mais robusta (com melhorias algorítmicas e possível uso de WebAssembly).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+---
 
-## React Compiler
+## 🚀 Funcionalidades
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+* 🎤 Captura áudio do microfone
+* 🎵 Detecta frequência fundamental via autocorrelation
+* 🎼 Converte frequência para nota musical (A4 = 440Hz)
+* 📏 Exibe desvio em cents
+* 📉 Filtro básico de ruído (RMS threshold)
+* 🔁 Suavização exponencial da frequência
 
-## Expanding the ESLint configuration
+---
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## 🧱 Stack utilizada
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+* React
+* Vite
+* TypeScript
+* Web Audio API (nativa do navegador)
+* Algoritmo simples de autocorrelation
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+Não há backend. Tudo roda 100% no cliente.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+---
+
+## 📦 Como rodar o projeto
+
+```bash
+npm create vite@latest tuner-test
+cd tuner-test
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Depois:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+* Acesse `http://localhost:5173`
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+---
+
+## ⚠️ Permissões
+
+O navegador solicitará acesso ao microfone.
+
+* Funciona normalmente em `localhost`
+* Para usar em celular, é necessário HTTPS
+
+---
+
+## 🧠 Como funciona
+
+### 1️⃣ Captura de áudio
+
+Utiliza:
+
+```ts
+navigator.mediaDevices.getUserMedia({ audio: true })
 ```
+
+O stream é conectado a um `AnalyserNode` da Web Audio API.
+
+---
+
+### 2️⃣ Detecção de frequência
+
+O processo é:
+
+1. Coleta do sinal no domínio do tempo
+2. Cálculo do RMS para filtrar silêncio
+3. Autocorrelation para estimar período
+4. Conversão período → frequência
+
+Fórmula:
+
+```
+freq = sampleRate / bestOffset
+```
+
+---
+
+### 3️⃣ Conversão frequência → nota
+
+Baseado no padrão MIDI:
+
+```
+noteNumber = 12 * log2(f / 440) + 69
+```
+
+* 440 Hz = A4
+* 69 = número MIDI do A4
+
+Depois:
+
+* Arredonda para nota mais próxima
+* Calcula diferença em cents
+
+---
+
+## 📉 Redução de ruído implementada
+
+O MVP inclui:
+
+* Filtro de volume mínimo (RMS threshold)
+* Correlação multiplicativa
+* Suavização exponencial:
+
+```ts
+smoothed = prev * 0.8 + current * 0.2
+```
+
+Isso reduz oscilações bruscas.
+
+---
+
+## 🔬 Limitações do MVP
+
+* Algoritmo simples (não usa YIN)
+* Pode oscilar em ambientes muito ruidosos
+* Não há calibragem alternativa (A4 fixo em 440Hz)
+* Sem interface gráfica de ponteiro
+
+---
+
+## 📚 Conceitos utilizados
+
+* Web Audio API
+* Processamento digital de sinais (DSP)
+* Autocorrelation
+* Escala temperada
+* Conversão frequência ↔ nota
+
+---
+
+## 🧑‍💻 Objetivo do projeto
+
+Este projeto serve como:
+
+* Prova de conceito de afinador web
+* Base para experimentos com DSP no navegador
